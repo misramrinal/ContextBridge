@@ -1,0 +1,93 @@
+
+ContextBridge
+AI-Powered Cross-Team Dependency Agent for Slack
+
+Hackathon Feature Specification Document
+Slack Hackathon 2026  •  Slack Agents for Organizations Track
+
+What is ContextBridge?
+ContextBridge is a Slack-native AI agent that serves as the living knowledge brain of your engineering organization. It knows your entire org topology — every org, every team within it, every member, every repo they own — and maintains an AI-generated understanding of what each team's codebase does. Any engineer can @mention it in any Slack channel and get instant, accurate, cross-team answers without pinging anyone or scheduling a meeting.
+
+Think of it as a senior principal engineer who has read every repo README, knows every team's charter, remembers every team member's name and role, and is available 24/7 in Slack to answer any org-topology question instantly.
+
+"Cross-team dependency resolution that used to take days now takes seconds."
+
+Hackathon Features
+The following 7 features are scoped for the hackathon submission, chosen for high impact and achievable build effort.
+
+Feature 01  Proactive Breaking Change Alerts
+Description	ContextBridge listens to GitHub webhook events in real time. When a team pushes a change to a public API endpoint, it automatically identifies all other teams whose codebases call that endpoint and sends them a targeted Slack notification before the change causes a production issue.
+Use Case	Team Payments merges a PR that modifies the /refund API response schema. ContextBridge detects this via webhook, scans all org repos, finds that Team Orders and Team Analytics both call this endpoint, and immediately DMs their Slack channels: "Team Payments just changed the /refund API. Your repo order-service calls this endpoint — you may need to update your integration."
+Sub-Features	•	GitHub webhook listener for push and merge events
+•	API surface diff detection — identifies changed endpoints, parameters, or response shapes
+•	Cross-repo dependency scan to find all callers of the changed endpoint
+•	Targeted Slack DM to affected team channels with repo link, diff summary, and PR link
+•	Configurable severity levels — breaking changes vs. additive changes get different alert tones
+•	Snooze and acknowledge buttons on the alert message
+
+Feature 02  Incident Command Mode
+Description	When a production incident fires, engineers lose critical minutes figuring out who owns the failing service, who is on-call, and which downstream teams are impacted. ContextBridge collapses this entire discovery process into a single Slack command, returning a fully structured incident brief in seconds.
+Use Case	An alert fires that the auth service is returning 503 errors. An engineer types: @contextbridge incident: auth service 503. ContextBridge immediately responds with the owning team (Team Identity), their Slack channel, the on-call engineer (via PagerDuty), all teams whose services depend on auth, the repo link, last 3 deployments, and a draft incident channel message ready to send.
+Sub-Features	•	Service name to team owner resolution in under 2 seconds
+•	PagerDuty integration to surface the current on-call engineer
+•	Upstream dependency graph traversal — finds all teams impacted by the failing service
+•	Link to the owning team's repo and most recent deployments
+•	Runbook lookup from Confluence or Notion if one exists for the service
+•	Draft incident broadcast message auto-generated and ready to post to all impacted team channels
+•	Incident timeline logging — ContextBridge records who was notified and when
+
+Feature 03  Change Impact Analyzer
+Description	Before merging a PR, engineers can ask ContextBridge to assess the blast radius of their change. It scans all repos in the org to find every service that consumes the API, schema, or module being modified, and returns a structured impact report so the engineer knows exactly who to notify before the change ships.
+Use Case	An engineer is about to modify the UserProfile API response schema. They type: @contextbridge analyze impact of changing UserProfile API response. ContextBridge scans all repos, finds 4 services that consume this API (order-service, notification-service, analytics-pipeline, mobile-bff), identifies the specific files and line ranges that call it, and returns the owning teams with their Slack channels.
+Sub-Features	•	Free-text change description input — engineers describe the change in plain English
+•	Semantic repo scan to find all consumers of the described API, schema, or module
+•	Returns affected repos, files, and line ranges with direct GitHub links
+•	Maps each affected repo to its owning team and team lead
+•	Generates a pre-written heads-up message the engineer can send to all impacted teams
+•	Impact severity scoring — distinguishes between direct consumers vs. transitive dependents
+
+Feature 04  Expertise Finder
+Description	Instead of just returning which team owns a service, ContextBridge identifies the specific engineer with the deepest hands-on expertise in a given topic — by analyzing GitHub commit history, PR review patterns, and Slack message history. This surfaces the right person, not just the right team.
+Use Case	An engineer is debugging a complex Kafka consumer lag issue. They type: @contextbridge who knows Kafka consumer groups best in this org? ContextBridge analyzes commit history across all repos, PR review assignments, and Slack message patterns, and returns: "@ravi has 47 commits to Kafka consumer config files across 3 repos and has reviewed 12 Kafka-related PRs in the last 6 months. @priya from Team Platform is also a strong contact."
+Sub-Features	•	GitHub commit history analysis — who has committed most to which modules and files
+•	PR review history analysis — who reviews code in which technical domains
+•	Slack message pattern analysis — who answers questions about which topics most frequently
+•	Expertise scoring model that combines all three signals into a ranked list
+•	Topic-to-engineer mapping stored in the knowledge base and refreshed weekly
+•	Returns top 2-3 experts with their Slack handles, commit count, and a one-line rationale
+•	Respects team boundaries — shows org-wide expertise, filterable by team or org
+
+Feature 05  RFC & Design Doc Routing
+Description	When an engineer shares a design document or RFC in Slack, ContextBridge reads it, identifies every team and service mentioned or implicated, and generates a complete stakeholder list with the specific people who should review it. It also flags missing stakeholders — teams that are impacted but were not included.
+Use Case	An engineer posts a link to their RFC for a new real-time notification system. They tag @contextbridge review this RFC. ContextBridge reads the document, identifies dependencies on the event bus (Team Platform), user profiles (Team Identity), and the mobile push service (Team Mobile), generates a reviewer list with specific engineers from each team, and flags that Team Security should also be looped in since the RFC involves user data.
+Sub-Features	•	Document ingestion from Google Docs, Notion, and Confluence links shared in Slack
+•	Entity extraction — identifies all services, systems, and team names mentioned in the document
+•	Stakeholder list generation with specific engineer names and Slack handles per team
+•	Missing stakeholder detection — flags teams that are implicated but not yet looped in
+•	Draft review request message auto-generated and ready to send to each stakeholder
+•	Tracks RFC review status — who has been notified, who has responded
+
+Feature 06  Project Kickoff Assistant
+Description	When an engineer or PM is starting a new cross-team project, they describe it to ContextBridge in plain English. It instantly returns all teams they need to coordinate with, existing services they can reuse instead of building from scratch, potential conflicts with ongoing work, and a draft kickoff message ready to send.
+Use Case	An engineer types: @contextbridge I'm building a real-time notification system that hooks into payments, user profiles, and the event bus. ContextBridge responds with: 3 teams to coordinate with (Team Payments, Team Identity, Team Platform), an existing notification service in Team Mobile's repo they can extend instead of rebuilding, a Jira epic from Team Platform that overlaps with the event bus work, and a draft kickoff Slack message for all three team channels.
+Sub-Features	•	Free-text project description input in plain English
+•	Team identification — maps the described systems to their owning teams
+•	Reuse detection — surfaces existing services in the org that match what the engineer plans to build
+•	Conflict detection — cross-references with Jira epics and active PRs to find overlapping work (requires Jira integration)
+•	Stakeholder list with specific contact names from each relevant team
+•	Draft kickoff message personalized for each team channel, ready to send
+•	Suggested meeting agenda for the kickoff call based on the dependency map
+
+
+Feature Summary
+
+#	Feature	Core Value	Impact	Effort
+01	Proactive Breaking Change Alerts	Prevents production incidents from silent API changes	Very High	Medium
+02	Incident Command Mode	Compresses 20-min incident triage into 10 seconds	Very High	Low
+03	Change Impact Analyzer	Shows blast radius before a change ships, not after	High	Medium
+04	Expertise Finder	Routes questions to the right engineer, not just the right team	High	Medium
+05	RFC & Design Doc Routing	Eliminates missing stakeholders in design reviews	High	Low
+06	Project Kickoff Assistant	Turns 2-week stakeholder mapping into a 2-minute interaction	High	Low
+				
+
+ContextBridge  •  Slack Hackathon 2026  •  Slack Agents for Organizations Track
